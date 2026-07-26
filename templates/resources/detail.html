@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}{{ resource.title }} – LearnVault{% endblock %}
+{% block content %}
+<div class="detail-page">
+
+  <div style="margin-bottom:1rem;">
+    <a href="{% url 'home' %}" class="btn btn-ghost btn-sm">← Back to Explore</a>
+  </div>
+
+  <div class="detail-header">
+    <div class="detail-type">{{ resource.type_icon }} {{ resource.get_resource_type_display }}{% if resource.subject %} · {{ resource.subject.icon }} {{ resource.subject.name }}{% endif %}</div>
+    <h1 class="detail-title">{{ resource.title }}</h1>
+    <div class="detail-meta">
+      <span>By <a href="{% url 'user_profile' resource.uploaded_by.username %}">{{ resource.uploaded_by.get_full_name|default:resource.uploaded_by.username }}</a> <span class="tag">{{ resource.uploaded_by.role }}</span></span>
+      <span>📅 {{ resource.created_at|date:"F d, Y" }}</span>
+      <button class="like-btn {% if user_liked %}liked{% endif %}" id="like-btn" onclick="toggleLike({{ resource.pk }})">
+        ❤️ <span id="like-count">{{ resource.likes_count }}</span> Likes
+      </button>
+      {% if resource.uploaded_by == request.user %}
+        <a href="{% url 'resource_edit' resource.pk %}" class="btn btn-secondary btn-sm">✏️ Edit</a>
+        <a href="{% url 'resource_delete' resource.pk %}" class="btn btn-danger btn-sm">🗑 Delete</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="detail-body">
+    {% if resource.description %}
+    <p class="detail-description">{{ resource.description }}</p>
+    <hr class="divider">
+    {% endif %}
+
+    {% if resource.resource_type == 'youtube' %}
+      <div class="iframe-wrap">
+        <iframe
+          src="{{ resource.get_youtube_embed_url }}"
+          allowfullscreen
+          loading="lazy"
+          title="{{ resource.title }}"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+        ></iframe>
+      </div>
+      <div style="margin-top:1rem;text-align:center;">
+        <a href="{{ resource.get_youtube_watch_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+          ▶️ Watch on YouTube ↗
+        </a>
+      </div>
+
+    {% elif resource.resource_type == 'note' %}
+      <div class="note-content">{{ resource.note_content }}</div>
+
+    {% elif resource.resource_type == 'file' and resource.file_upload %}
+      <div class="file-download-box">
+        <div class="file-icon">📎</div>
+        <div>
+          <div style="font-weight:700;margin-bottom:.25rem;">{{ resource.file_upload.name|cut:"resources/" }}</div>
+          <a href="{{ resource.file_upload.url }}" download class="btn btn-primary btn-sm">⬇️ Download File</a>
+        </div>
+      </div>
+
+    {% elif resource.resource_type == 'link' and resource.external_url %}
+      <div class="external-link-box">
+        <div style="font-size:1.75rem;">🔗</div>
+        <div>
+          <div style="font-weight:700;margin-bottom:.25rem;">External Resource</div>
+          <a href="{{ resource.external_url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Link ↗</a>
+          <div style="font-size:.8rem;color:var(--text3);margin-top:.5rem;">{{ resource.external_url|truncatechars:60 }}</div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Comments -->
+  <div class="comments-section">
+    <div class="comments-title">💬 Comments ({{ resource.comments.count }})</div>
+
+    {% for comment in comments %}
+    <div class="comment">
+      <div class="comment-avatar">
+        {% if comment.author.avatar %}<img src="{{ comment.author.avatar.url }}" alt="">{% else %}{{ comment.author.first_name.0|upper }}{% endif %}
+      </div>
+      <div class="comment-body">
+        <div class="comment-header">
+          <a href="{% url 'user_profile' comment.author.username %}" class="comment-author" style="color:var(--text);">{{ comment.author.get_full_name|default:comment.author.username }}</a>
+          <span class="tag">{{ comment.author.role }}</span>
+          <span class="comment-date">{{ comment.created_at|timesince }} ago</span>
+          {% if comment.author == request.user %}
+          <a href="{% url 'delete_comment' comment.pk %}" style="color:var(--red);font-size:.8rem;margin-left:auto;">✕ Delete</a>
+          {% endif %}
+        </div>
+        <div class="comment-text">{{ comment.content }}</div>
+      </div>
+    </div>
+    {% empty %}
+    <p style="color:var(--text3);font-size:.9rem;">No comments yet. Be the first to comment!</p>
+    {% endfor %}
+
+    <div class="comment-form">
+      <form method="post">
+        {% csrf_token %}
+        {{ comment_form.content }}
+        <button type="submit" class="btn btn-primary btn-sm" style="margin-top:.75rem;">Post Comment</button>
+      </form>
+    </div>
+  </div>
+
+  {% if related %}
+  <div style="margin-bottom:2rem;">
+    <h3 style="font-size:1rem;font-weight:700;margin-bottom:.75rem;">📌 Related Resources</h3>
+    <div class="related-grid">
+      {% for r in related %}
+      <a href="{% url 'resource_detail' r.pk %}" class="related-card">
+        <div style="font-size:1.25rem;margin-bottom:.35rem;">{{ r.type_icon }}</div>
+        <div class="related-title">{{ r.title|truncatechars:50 }}</div>
+        <div class="related-type">{{ r.get_resource_type_display }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+async function toggleLike(pk) {
+  const btn = document.getElementById('like-btn');
+  const count = document.getElementById('like-count');
+  const resp = await fetch(`/resource/${pk}/like/`, {
+    method: 'POST',
+    headers: {'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json'}
+  });
+  const data = await resp.json();
+  btn.classList.toggle('liked', data.liked);
+  count.textContent = data.count;
+}
+</script>
+{% endblock %}

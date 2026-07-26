@@ -1,0 +1,4 @@
+Django>=4.2,<6.0
+Pillow
+djangorestframework>=3.15
+djangorestframework-simplejwt>=5.3

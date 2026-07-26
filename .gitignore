@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Django
+*.sqlite3
+db.sqlite3
+media/
+uploads/
+thumbnails/
+
+# Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.dist/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Byte-compiled
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

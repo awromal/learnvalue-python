@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Resource – LearnVault{% endblock %}
+{% block content %}
+<div class="form-page">
+  <div class="page-header" style="padding:1.5rem 0;margin:0;max-width:100%;">
+    <a href="{% url 'home' %}" class="btn btn-ghost btn-sm">← Back</a>
+    <span style="color:var(--text3);font-size:.88rem;">{% if resource %}Editing: {{ resource.title|truncatechars:30 }}{% endif %}</span>
+  </div>
+
+  <div class="form-card">
+    <h1 class="form-title">{{ action }} Resource</h1>
+
+    {% if form.non_field_errors %}
+    <div class="form-errors">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label>Resource Type *</label>
+        {{ form.resource_type }}
+        {% if form.resource_type.errors %}<div class="form-error">{{ form.resource_type.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Title *</label>
+          {{ form.title }}
+          {% if form.title.errors %}<div class="form-error">{{ form.title.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        {{ form.description }}
+      </div>
+
+      <div class="form-group">
+        <label>Subject</label>
+        {{ form.subject }}
+      </div>
+
+      <!-- Dynamic fields by type -->
+      <div id="field-note" class="conditional-fields hidden">
+        <div class="form-group">
+          <label>📝 Note Content</label>
+          {{ form.note_content }}
+        </div>
+      </div>
+
+      <div id="field-youtube" class="conditional-fields hidden">
+        <div class="form-group">
+          <label>▶️ YouTube URL</label>
+          {{ form.youtube_url }}
+        </div>
+      </div>
+
+      <div id="field-file" class="conditional-fields hidden">
+        <div class="form-group">
+          <label>📎 Upload File</label>
+          {{ form.file_upload }}
+        </div>
+      </div>
+
+      <div id="field-link" class="conditional-fields hidden">
+        <div class="form-group">
+          <label>🔗 External URL</label>
+          {{ form.external_url }}
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:1rem;">
+        <label>Thumbnail (optional)</label>
+        {{ form.thumbnail }}
+      </div>
+
+      <div style="display:flex;gap:1rem;margin-top:1.5rem;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary btn-lg">💾 Publish Resource</button>
+        <a href="{% url 'home' %}" class="btn btn-ghost btn-lg">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function showFields(type) {
+  ['note','youtube','file','link'].forEach(t => {
+    document.getElementById('field-'+t).classList.toggle('hidden', t !== type);
+  });
+}
+const sel = document.getElementById('id_resource_type');
+if (sel) {
+  showFields(sel.value);
+  sel.addEventListener('change', () => showFields(sel.value));
+}
+</script>
+{% endblock %}

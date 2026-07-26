@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}LearnVault – Explore Resources{% endblock %}
+{% block content %}
+
+<div class="hero">
+  <div class="hero-inner">
+    <h1>Your knowledge hub,<br><em>all in one place</em></h1>
+    <p>Browse notes, videos, and files shared by students and teachers.</p>
+
+    <form method="get" class="search-bar">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search resources, topics, authors…">
+      </div>
+      <select name="subject">
+        <option value="">All Subjects</option>
+        {% for subj in subjects %}
+          <option value="{{ subj.slug }}" {% if subject_filter == subj.slug %}selected{% endif %}>{{ subj.icon }} {{ subj.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="type">
+        <option value="">All Types</option>
+        {% for val, label in resource_types %}
+          <option value="{{ val }}" {% if type_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn-search">Search</button>
+    </form>
+  </div>
+</div>
+
+<div class="page-body">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    {% if subjects %}
+    <div class="sidebar-card">
+      <div class="sidebar-title">📚 Subjects</div>
+      <ul class="subject-list">
+        <li><a href="{% url 'home' %}" class="{% if not subject_filter %}active{% endif %}">🌐 All Subjects</a></li>
+        {% for subj in subjects %}
+        <li><a href="?subject={{ subj.slug }}" class="{% if subject_filter == subj.slug %}active{% endif %}">{{ subj.icon }} {{ subj.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="sidebar-card">
+      <div class="sidebar-title">🗂️ Resource Types</div>
+      <div class="type-chips">
+        <a href="{% url 'home' %}{% if subject_filter %}?subject={{ subject_filter }}{% endif %}" class="type-chip {% if not type_filter %}active{% endif %}">📋 All Types</a>
+        <a href="?{% if subject_filter %}subject={{ subject_filter }}&{% endif %}type=note" class="type-chip {% if type_filter == 'note' %}active{% endif %}">📝 Notes</a>
+        <a href="?{% if subject_filter %}subject={{ subject_filter }}&{% endif %}type=youtube" class="type-chip {% if type_filter == 'youtube' %}active{% endif %}">▶️ YouTube Videos</a>
+        <a href="?{% if subject_filter %}subject={{ subject_filter }}&{% endif %}type=file" class="type-chip {% if type_filter == 'file' %}active{% endif %}">📎 Files</a>
+        <a href="?{% if subject_filter %}subject={{ subject_filter }}&{% endif %}type=link" class="type-chip {% if type_filter == 'link' %}active{% endif %}">🔗 Links</a>
+      </div>
+    </div>
+
+    {% if recent %}
+    <div class="sidebar-card">
+      <div class="sidebar-title">🕐 Recently Added</div>
+      {% for r in recent %}
+      <div style="margin-bottom:.75rem;">
+        <a href="{% url 'resource_detail' r.pk %}" style="color:var(--text);font-size:.88rem;font-weight:600;line-height:1.3;display:block;">{{ r.type_icon }} {{ r.title|truncatechars:40 }}</a>
+        <span style="font-size:.75rem;color:var(--text3);">{{ r.created_at|timesince }} ago</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </aside>
+
+  <!-- Main Content -->
+  <main>
+    {% if query or subject_filter or type_filter %}
+    <div class="section-head">
+      <h2>
+        {% if query %}Results for "{{ query }}"{% else %}Filtered Resources{% endif %}
+        <span class="tag" style="margin-left:.5rem;">{{ resources.count }}</span>
+      </h2>
+      <a href="{% url 'home' %}" class="btn btn-ghost btn-sm">✕ Clear</a>
+    </div>
+    {% else %}
+    <div class="section-head">
+      <h2>All Resources</h2>
+      <a href="{% url 'resource_create' %}" class="btn btn-primary btn-sm">+ Add Resource</a>
+    </div>
+    {% endif %}
+
+    {% if resources %}
+    <div class="resource-grid">
+      {% for resource in resources %}
+      <a href="{% url 'resource_detail' resource.pk %}" class="card" style="text-decoration:none;color:inherit;">
+        <div class="card-thumb">
+          {% if resource.resource_type == 'youtube' and resource.get_youtube_thumbnail %}
+            <img src="{{ resource.get_youtube_thumbnail }}" alt="" loading="lazy">
+          {% elif resource.thumbnail %}
+            <img src="{{ resource.thumbnail.url }}" alt="" loading="lazy">
+          {% else %}
+            <div class="card-thumb-placeholder">{{ resource.type_icon }}</div>
+          {% endif %}
+          <span class="card-type-badge">{{ resource.get_resource_type_display }}</span>
+        </div>
+        <div class="card-body">
+          {% if resource.subject %}<div class="card-subject">{{ resource.subject.icon }} {{ resource.subject.name }}</div>{% endif %}
+          <div class="card-title">{{ resource.title }}</div>
+          {% if resource.description %}<div class="card-desc">{{ resource.description }}</div>{% endif %}
+          <div class="card-footer">
+            <div class="card-author">
+              <div class="card-author-avatar">{{ resource.uploaded_by.first_name.0|upper }}</div>
+              {{ resource.uploaded_by.get_full_name|default:resource.uploaded_by.username }}
+              <span class="tag" style="margin-left:.25rem;">{{ resource.uploaded_by.role }}</span>
+            </div>
+            <div class="card-meta">
+              ❤️ {{ resource.likes_count }}
+              <span>{{ resource.created_at|date:"M d" }}</span>
+            </div>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🔍</div>
+      <h3>No resources found</h3>
+      <p>Try different filters or <a href="{% url 'resource_create' %}">add the first one</a>!</p>
+    </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

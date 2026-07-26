@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile_user.get_full_name }} – LearnVault{% endblock %}
+{% block content %}
+<div class="profile-page">
+  <div class="profile-header">
+    <div class="profile-avatar">
+      {% if profile_user.avatar %}<img src="{{ profile_user.avatar.url }}" alt="">
+      {% else %}{{ profile_user.first_name.0|upper }}{{ profile_user.last_name.0|upper }}{% endif %}
+    </div>
+    <div style="flex:1;">
+      <div class="profile-name">{{ profile_user.get_full_name|default:profile_user.username }}</div>
+      <div><span class="profile-role {% if profile_user.role == 'teacher' %}teacher{% endif %}">{{ profile_user.role|capfirst }}</span></div>
+      {% if profile_user.bio %}<div class="profile-bio">{{ profile_user.bio }}</div>{% endif %}
+      <div class="stats-row">
+        <div class="stat"><div class="stat-num">{{ user_resources.count }}</div><div class="stat-label">Resources</div></div>
+        <div class="stat"><div class="stat-num">{{ profile_user.liked_resources.count }}</div><div class="stat-label">Likes Given</div></div>
+      </div>
+    </div>
+    {% if is_own_profile %}
+    <a href="{% url 'profile_edit' %}" class="btn btn-secondary">✏️ Edit Profile</a>
+    {% endif %}
+  </div>
+
+  <div class="section-head">
+    <h2>Resources by {{ profile_user.first_name }}</h2>
+    {% if is_own_profile %}<a href="{% url 'resource_create' %}" class="btn btn-primary btn-sm">+ Add Resource</a>{% endif %}
+  </div>
+
+  {% if user_resources %}
+  <div class="resource-grid">
+    {% for resource in user_resources %}
+    <a href="{% url 'resource_detail' resource.pk %}" class="card" style="text-decoration:none;color:inherit;">
+      <div class="card-thumb">
+        {% if resource.resource_type == 'youtube' and resource.get_youtube_thumbnail %}
+          <img src="{{ resource.get_youtube_thumbnail }}" alt="" loading="lazy">
+        {% elif resource.thumbnail %}
+          <img src="{{ resource.thumbnail.url }}" alt="" loading="lazy">
+        {% else %}
+          <div class="card-thumb-placeholder">{{ resource.type_icon }}</div>
+        {% endif %}
+        <span class="card-type-badge">{{ resource.get_resource_type_display }}</span>
+      </div>
+      <div class="card-body">
+        {% if resource.subject %}<div class="card-subject">{{ resource.subject.icon }} {{ resource.subject.name }}</div>{% endif %}
+        <div class="card-title">{{ resource.title }}</div>
+        {% if resource.description %}<div class="card-desc">{{ resource.description }}</div>{% endif %}
+        <div class="card-footer">
+          <span style="font-size:.8rem;color:var(--text3);">{{ resource.created_at|date:"M d, Y" }}</span>
+          <span style="font-size:.8rem;color:var(--text3);">❤️ {{ resource.likes_count }}</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📭</div>
+    <h3>No resources yet</h3>
+    {% if is_own_profile %}<a href="{% url 'resource_create' %}" class="btn btn-primary" style="margin-top:1rem;">Share your first resource</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
